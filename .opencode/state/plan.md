@@ -277,7 +277,7 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 
 ## Fase 6 — Compiladores y runtimes (pending)
 
-- **T6.1 — Port de Clang/LLVM (C/C++)** — pending, alta, Backend. Dependencias: T5.1.
+- **T6.1 — Port de Clang/LLVM (C/C++)** — in_progress, alta, Backend. Dependencias: T5.1.
 - **T6.2 — Port de rustc y libstd** — pending, alta, Backend. Dependencias: T5.1.
 - **T6.3 — Runtime de Java** — pending, media, Backend. Dependencias: T6.1. JVM escrita desde la especificación pública.
 
