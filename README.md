@@ -31,6 +31,13 @@ dos ventanas y foco (T4.1), driver GPU userspace con fallo aislado (T4.2) y
 terminal interactiva con reflejo GUI (T4.3), verificados en QEMU/OVMF sin romper
 el QA 83/83 de la beta.
 
+Fase 5 (ARM64) completada — tag `v0.6.0-arm64`: HAL mínima para aarch64 y
+arranque directo en QEMU `virt` con UART PL011 y DTB (T5.1).
+
+Fase 6 (compiladores y runtimes) en curso: T6.1 añade compilación freestanding
+de C/C++ en el host y ejecución de los ELF dentro de Meridian, con cargador
+propio, ABI v1 y auditoría W^X.
+
 ## Arranque rápido (beta de servidor)
 
 ```bash
@@ -56,6 +63,13 @@ kernel y el framebuffer vivos. Ver `tests/run-gpu-driver.sh` y
 T4.3 añade la terminal interactiva: ejecuta `tools/run-interactive.sh` para
 probar login dev-only, comandos de shell y la terminal GUI en QEMU/OVMF (ver
 [`docs/interactive.md`](docs/interactive.md)).
+
+## Fase 6 — Compiladores y runtimes
+
+T6.1 añade el cargador de guests C/C++ freestanding: `tools/build.sh` compila
+los ejemplos con `gcc`/`g++`, el kernel valida y mapea los ELF con W^X y
+`tests/run-c-guests.sh` verifica su ejecución en QEMU/OVMF. Ver
+[`docs/c-guests.md`](docs/c-guests.md).
 
 ## Principios
 
@@ -97,6 +111,8 @@ docs/         Especificaciones internas
   capacidades, comandos y aislamiento de fallos.
 - [`docs/interactive.md`](docs/interactive.md) — terminal interactiva T4.3:
   uso, credenciales dev-only y comandos soportados.
+- [`docs/c-guests.md`](docs/c-guests.md) — guests C/C++ freestanding T6.1:
+  ABI v1, layout de memoria, compilación y QA.
 
 ## Requisitos de desarrollo (Ubuntu 24.04)
 
@@ -115,14 +131,16 @@ de red/TLS), además de Rust con los targets `x86_64-unknown-uefi` y
 `x86_64-unknown-none`. Verifica el entorno con `tools/check-env.sh`.
 
 
-## QA de Fase 4
+## QA actual
 
 ```bash
 tests/run-alpha.sh          # 83/83 marcadores de la beta + 6/6 NETPEER + 7/7 TLSCAP
 tests/run-desktop.sh        # T4.1: compositor, 2 ventanas y foco
 tests/run-gpu-driver.sh     # T4.2: fallo de driver aislado y kernel vivo
 tests/run-interactive.sh    # T4.3: terminal serie + reflejo GUI
+tests/run-c-guests.sh       # T6.1: guests C/C++ freestanding en QEMU
 tests/run-signature.sh      # rechazo de firma Ed25519 inválida
+tests/run-aarch64.sh        # T5.1: arranque aarch64 en QEMU virt
 ```
 
 ## Licencia
