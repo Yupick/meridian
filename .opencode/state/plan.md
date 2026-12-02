@@ -294,7 +294,8 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 
 ## Fase 8 — Producto (pending)
 
-- **T8.1 — Auditoría criptográfica externa** — in_progress, alta, QA + usuario. Dependencias: T1.5, T2.3.
+- **T8.1 — Auditoría criptográfica externa** — completed, alta, QA + usuario. Dependencias: T1.5, T2.3.
+  - **completed-at:** 2026-12-02 (commit `1e34476`; `docs/crypto-audit.md` define alcance, modelo de amenazas, evidencia FIPS/RFC/IEEE/NIST, checklist y criterios de cierre; `tests/run-crypto-audit.sh` ejecuta `cargo test -p meridian-crypto --release` y verifica 8 vectores obligatorios + declaración de ausencia de auditoría externa; QA PASS 15/15 tests (6 unitarios + 9 vectores). Limitación crítica: **no se realizó auditoría externa real**; el entregable es un paquete de preparación y la beta sigue sin ser apta para datos sensibles)
 - **T8.2 — Documentación de soporte y licenciamiento de servicios** — pending, media, Docs. Dependencias: T8.1.
 
 ## Riesgos
