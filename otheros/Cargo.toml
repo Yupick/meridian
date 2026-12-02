@@ -1,0 +1,10 @@
+[package]
+name = "meridian-otheros"
+description = "Payload EFI mínimo para validar el chainload multi-SO (T7.1)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+uefi = { version = "0.41", features = ["panic_handler"] }

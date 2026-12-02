@@ -15,6 +15,8 @@
 #   CARGO_PROFILE               dev|release (por defecto: release)
 #   MERIDIAN_KERNEL_SIGNING_KEY clave Ed25519 privada en hexadecimal (64 bytes).
 #                               Si no se define se usa una clave de desarrollo.
+#   MERIDIAN_BOOT_DEFAULT       meridian|other (por defecto: meridian). Escribe
+#                               \boot\menu.cfg para el cargador multi-SO T7.1.
 
 set -euo pipefail
 
@@ -50,7 +52,10 @@ PART_IMAGE="$BUILD_DIR/esp-part.img"
 BOOTLOADER_EFI="$BUILD_DIR/bootloader.efi"
 KERNEL_ELF="$BUILD_DIR/kernel.elf"
 KERNEL_SIG="$BUILD_DIR/kernel.sig"
+OTHER_OS_EFI="$BUILD_DIR/other-os.efi"
+MENU_CFG="$BUILD_DIR/menu.cfg"
 BLOCKTEST_IMAGE="$BUILD_DIR/blocktest.img"
+BOOT_DEFAULT="${MERIDIAN_BOOT_DEFAULT:-meridian}"
 
 # Imagen de 96 MiB; la ESP empieza en el sector 2048 (1 MiB) y ocupa 64 MiB.
 # Se deja el resto libre para la GPT de respaldo y futuras particiones.
@@ -68,6 +73,11 @@ for tool in cargo rustc sgdisk mkfs.fat mmd mcopy dd; do
     require "$tool"
 done
 
+case "$BOOT_DEFAULT" in
+    meridian|other) ;;
+    *) fail "MERIDIAN_BOOT_DEFAULT debe ser 'meridian' u 'other' (recibido: $BOOT_DEFAULT)" ;;
+esac
+
 log "repo: $ROOT"
 log "build: $BUILD_DIR"
 
@@ -83,6 +93,13 @@ cargo build \
     "${CARGO_FLAGS[@]}" \
     --target "$BOOTLOADER_TARGET" \
     -p meridian-bootloader
+
+log "compilando payload alternativo para el chainload T7.1 ($BOOTLOADER_TARGET, perfil $PROFILE)"
+cargo build \
+    --manifest-path "$ROOT/Cargo.toml" \
+    "${CARGO_FLAGS[@]}" \
+    --target "$BOOTLOADER_TARGET" \
+    -p meridian-otheros
 
 log "compilando kernel ($KERNEL_TARGET, perfil $PROFILE)"
 KERNEL_CARGO_FLAGS=("${CARGO_FLAGS[@]}")
@@ -102,14 +119,18 @@ else
     PROFILE_DIR="$PROFILE"
 fi
 BOOTLOADER_BUILT="$ROOT/target/$BOOTLOADER_TARGET/$PROFILE_DIR/meridian-bootloader.efi"
+OTHER_OS_BUILT="$ROOT/target/$BOOTLOADER_TARGET/$PROFILE_DIR/meridian-otheros.efi"
 KERNEL_BUILT="$ROOT/target/$KERNEL_TARGET/$PROFILE_DIR/meridian-kernel"
 
 [[ -f "$BOOTLOADER_BUILT" ]] || fail "no se generó $BOOTLOADER_BUILT"
+[[ -f "$OTHER_OS_BUILT" ]] || fail "no se generó $OTHER_OS_BUILT"
 [[ -f "$KERNEL_BUILT" ]] || fail "no se generó $KERNEL_BUILT"
 
 mkdir -p "$BUILD_DIR"
 cp "$BOOTLOADER_BUILT" "$BOOTLOADER_EFI"
+cp "$OTHER_OS_BUILT" "$OTHER_OS_EFI"
 cp "$KERNEL_BUILT" "$KERNEL_ELF"
+printf '# Menú de arranque multi-SO (T7.1)\ndefault=%s\n' "$BOOT_DEFAULT" > "$MENU_CFG"
 
 log "firmando kernel con Ed25519"
 SIGN_ARGS=("$KERNEL_ELF" "$KERNEL_SIG")
@@ -139,19 +160,23 @@ log "formateando ESP FAT32 (${PART_SIZE_MB} MiB)"
 dd if=/dev/zero of="$PART_IMAGE" bs=1M count="$PART_SIZE_MB" status=none
 mkfs.fat -F 32 -n MERIDIAN "$PART_IMAGE" >/dev/null
 
-mmd -i "$PART_IMAGE" ::/EFI ::/EFI/BOOT
+mmd -i "$PART_IMAGE" ::/EFI ::/EFI/BOOT ::/EFI/other ::/boot
 mcopy -i "$PART_IMAGE" "$BOOTLOADER_EFI" ::/EFI/BOOT/BOOTX64.EFI
+mcopy -i "$PART_IMAGE" "$OTHER_OS_EFI" ::/EFI/other/BOOTX64.EFI
+mcopy -i "$PART_IMAGE" "$MENU_CFG" ::/boot/menu.cfg
 mcopy -i "$PART_IMAGE" "$KERNEL_ELF" ::/kernel.elf
 mcopy -i "$PART_IMAGE" "$KERNEL_SIG" ::/kernel.sig
 
 # Comprobación de la estructura FAT generada (antes de insertarla en la GPT).
 if ! mdir -i "$PART_IMAGE" ::/EFI/BOOT/BOOTX64.EFI >/dev/null 2>&1 ||
+   ! mdir -i "$PART_IMAGE" ::/EFI/other/BOOTX64.EFI >/dev/null 2>&1 ||
+   ! mdir -i "$PART_IMAGE" ::/boot/menu.cfg >/dev/null 2>&1 ||
    ! mdir -i "$PART_IMAGE" ::/kernel.elf >/dev/null 2>&1 ||
    ! mdir -i "$PART_IMAGE" ::/kernel.sig >/dev/null 2>&1; then
     log "contenido de la ESP:"
     mdir -i "$PART_IMAGE" -/ ::/ || true
     rm -f "$PART_IMAGE"
-    fail "la imagen FAT no contiene EFI/BOOT/BOOTX64.EFI, kernel.elf y kernel.sig"
+    fail "la imagen FAT no contiene los payloads/menú de T7.1, kernel.elf y kernel.sig"
 fi
 
 log "insertando la ESP en la imagen GPT (offset $((PART_START_SECTOR * 512)) bytes)"
@@ -165,5 +190,7 @@ log "imagen lista: $IMAGE"
 printf '       bootloader: %s (%s bytes)\n' "$BOOTLOADER_EFI" "$(stat -c %s "$BOOTLOADER_EFI")"
 printf '       kernel:     %s (%s bytes)\n' "$KERNEL_ELF" "$(stat -c %s "$KERNEL_ELF")"
 printf '       firma:      %s (%s bytes)\n' "$KERNEL_SIG" "$(stat -c %s "$KERNEL_SIG")"
+printf '       other OS:   %s (%s bytes)\n' "$OTHER_OS_EFI" "$(stat -c %s "$OTHER_OS_EFI")"
+printf '       boot menu:  default=%s\n' "$BOOT_DEFAULT"
 printf '       imagen:     %s (%s bytes)\n' "$IMAGE" "$(stat -c %s "$IMAGE")"
 printf '   blocktest:      %s (%s bytes)\n' "$BLOCKTEST_IMAGE" "$(stat -c %s "$BLOCKTEST_IMAGE")"
