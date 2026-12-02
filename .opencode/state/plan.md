@@ -285,9 +285,9 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 - **T6.3 — Runtime de Java** — completed, media, Backend. Dependencias: T6.1. JVM escrita desde la especificación pública.
   - **completed-at:** 2026-12-02 (PR #43 mergeado en develop, commit `b404d3e`; `kernel/java/mod.rs` implementa parser de class file JVMS con constant pool, métodos y atributo `Code`, más intérprete de `nop`/`ldc`/`ldc_w`/`getstatic`/`invokevirtual`/`return` sobre arrays fijos y sin `alloc`; `tools/build-java-guest.py` genera un `.class` Java 8 válido sin `javac` y `userland/guests/JavaHello.java` documenta el programa; `tests/run-java-guest.sh` PASS, valida el class file con el `java` del host y ejecuta `MERIDIAN JAVA OK` + `T6.3: Java guest executed` en QEMU; regresiones `run-c-guests.sh`, `run-rust-guests.sh`, `run-alpha.sh` 83/83, `run-signature.sh`, `run-desktop.sh` y `run-gpu-driver.sh` OK; documentado en `docs/java-runtime.md`. Limitaciones: subconjunto de bytecode/JVM, ejecución en kernel y class file generado, no compilado con `javac`)
 
-## Fase 7 — Multi-SO y hardware real (pending)
+## Fase 7 — Multi-SO y hardware real (in_progress)
 
-- **T7.1 — Cargador multi-SO** — pending, media, Backend. Dependencias: T3.3.
+- **T7.1 — Cargador multi-SO** — in_progress, media, Backend. Dependencias: T3.3.
 - **T7.2 — Soporte de una placa de referencia x86-64** — pending, media, Backend. Dependencias: T7.1.
 
 ## Fase 8 — Producto (pending)
