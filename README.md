@@ -34,11 +34,17 @@ el QA 83/83 de la beta.
 Fase 5 (ARM64) completada — tag `v0.6.0-arm64`: HAL mínima para aarch64 y
 arranque directo en QEMU `virt` con UART PL011 y DTB (T5.1).
 
-Fase 6 (compiladores y runtimes) en curso: T6.1 añade compilación freestanding
-de C/C++ en el host y ejecución de los ELF dentro de Meridian, con cargador
-propio, ABI v1 y auditoría W^X. T6.2 añade un guest Rust `no_std` compilado con
-`rustc` para `x86_64-unknown-none` y ejecutado por el mismo cargador. T6.3 añade
-una JVM mínima que interpreta un class file Java y ejecuta su `main`.
+Fase 6 (compiladores y runtimes) completada — tag `v0.7.0-runtimes`: T6.1 añade
+compilación freestanding de C/C++ en el host y ejecución de los ELF dentro de
+Meridian, con cargador propio, ABI v1 y auditoría W^X. T6.2 añade un guest Rust
+`no_std` compilado con `rustc` para `x86_64-unknown-none` y ejecutado por el
+mismo cargador. T6.3 añade una JVM mínima que interpreta un class file Java y
+ejecuta su `main`.
+
+Fase 7 (multi-SO y hardware real) completada: T7.1 añade un menú de arranque
+`\boot\menu.cfg` y chainload UEFI de otro cargador/OS desde
+`\EFI\other\BOOTX64.EFI`, verificado por `tests/run-multiboot.sh`. T7.2 añade
+el perfil de plataforma x86-64 con CPUID, memoria y GOP, verificado en QEMU q35.
 
 ## Arranque rápido (beta de servidor)
 
@@ -83,6 +89,17 @@ T6.3 añade una JVM mínima escrita desde la JVMS: parsea un class file, localiz
 `java` del host y dentro de Meridian. Ver
 [`docs/java-runtime.md`](docs/java-runtime.md).
 
+## Fase 7 — Multi-SO y hardware real
+
+T7.1 añade un cargador multi-SO: lee `\boot\menu.cfg`, mantiene el arranque
+firmado de Meridian por defecto y puede hacer chainload de otro cargador EFI
+desde `\EFI\other\BOOTX64.EFI`. Ver [`docs/multiboot.md`](docs/multiboot.md).
+
+T7.2 añade un perfil de plataforma x86-64 comprobado con CPUID (long mode, NX,
+SSE2, APIC, TSC, PAE, CMOV), mapa de memoria y GOP. La validación se ejecuta en
+QEMU q35/OVMF; no hay placa física en el entorno. Ver
+[`docs/reference-board.md`](docs/reference-board.md).
+
 ## Principios
 
 - **Microkernel:** el núcleo solo gestiona memoria, planificación, IPC y capacidades.
@@ -91,7 +108,7 @@ T6.3 añade una JVM mínima escrita desde la JVMS: parsea un class file, localiz
 - **Capacidades simples:** los procesos solo acceden a los recursos para los
   que reciben una capacidad explícita.
 - **Arquitectura:** x86-64 primero; ARM64 después mediante la capa HAL.
-- **Arranque:** UEFI. Soporte multi-SO previsto para después de la primera beta.
+- **Arranque:** UEFI, con menú multi-SO y chainload de otros cargadores EFI.
 - **Criptografía propia**, validada con vectores oficiales y auditoría externa
   antes de la versión de producción.
 
@@ -129,6 +146,10 @@ docs/         Especificaciones internas
   compilación con `rustc`, contrato ABI v1 y QA.
 - [`docs/java-runtime.md`](docs/java-runtime.md) — JVM mínima T6.3: parser de
   class file, bytecode soportado y QA.
+- [`docs/multiboot.md`](docs/multiboot.md) — menú multi-SO T7.1, chainload UEFI
+  y QA con `tests/run-multiboot.sh`.
+- [`docs/reference-board.md`](docs/reference-board.md) — perfil de placa x86-64
+  T7.2, requisitos, matriz de soporte y QA con `tests/run-reference-board.sh`.
 
 ## Requisitos de desarrollo (Ubuntu 24.04)
 
@@ -157,6 +178,8 @@ tests/run-interactive.sh    # T4.3: terminal serie + reflejo GUI
 tests/run-c-guests.sh       # T6.1: guests C/C++ freestanding en QEMU
 tests/run-rust-guests.sh    # T6.2: guest Rust no_std en QEMU
 tests/run-java-guest.sh     # T6.3: JVM mínima y class file Java en QEMU
+tests/run-multiboot.sh      # T7.1: menú multi-SO y chainload EFI
+tests/run-reference-board.sh # T7.2: perfil x86-64 CPUID/GOP/memoria
 tests/run-signature.sh      # rechazo de firma Ed25519 inválida
 tests/run-aarch64.sh        # T5.1: arranque aarch64 en QEMU virt
 ```

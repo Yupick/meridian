@@ -22,13 +22,14 @@ mod elf;
 mod signature;
 
 use alloc::format;
+use alloc::string::String;
 use core::time::Duration;
 
 use display::{Canvas, ACCENT, BACKGROUND, OK, SUBTITLE, TEXT, TITLE};
 use meridian_bootinfo::{
     BootInfo, FramebufferInfo, MemoryMapInfo, PixelFormat as BootPixelFormat, BOOTINFO_VERSION,
 };
-use uefi::boot::{self, AllocateType, MemoryType};
+use uefi::boot::{self, AllocateType, LoadImageSource, MemoryType};
 use uefi::fs::FileSystem;
 use uefi::mem::memory_map::MemoryMap;
 use uefi::prelude::*;
@@ -78,15 +79,28 @@ fn run() -> uefi::Result<()> {
     log::info!("GOP localizado ({} handle(s) disponibles)", 1);
     log::info!("buscando kernel.elf en la ESP");
 
-    // --- Sistema de archivos de la ESP/FAT, kernel y firma ----------------
-    let (kernel_data, signature_data) = {
-        log::info!("localizando sistema de archivos de la imagen");
-        let fs_proto = boot::get_image_file_system(boot::image_handle()).map_err(|err| {
-            log::error!("get_image_file_system falló: {err:?}");
-            err
-        })?;
-        let mut fs = FileSystem::new(fs_proto);
+    // --- Sistema de archivos de la ESP/FAT, menú multi-SO y kernel --------
+    log::info!("localizando sistema de archivos de la imagen");
+    let fs_proto = boot::get_image_file_system(boot::image_handle()).map_err(|err| {
+        log::error!("get_image_file_system falló: {err:?}");
+        err
+    })?;
+    let mut fs = FileSystem::new(fs_proto);
 
+    // El menú es opcional: sin \boot\menu.cfg se conserva el arranque
+    // tradicional de Meridian. `default=other` permite validar el chainload
+    // de otro cargador/OS EFI sin depender del teclado.
+    let boot_default = read_boot_default(&mut fs)?;
+    log::info!("T7.1: menú de arranque, default={boot_default}");
+    debugcon(&format!(
+        "meridian: T7.1 menú de arranque default={boot_default}\r\n"
+    ));
+
+    if boot_default == "other" {
+        boot_other_os(&mut fs)?;
+    }
+
+    let (kernel_data, signature_data) = {
         let kernel_data = {
             let exists = fs.try_exists(cstr16!("\\kernel.elf")).map_err(|err| {
                 log::error!("error consultando \\kernel.elf: {err:?}");
@@ -171,7 +185,13 @@ fn run() -> uefi::Result<()> {
         }
 
         let framebuffer = capture_framebuffer(&mut gop);
-        draw_boot_screen(&mut gop, memory_map_entries, &kernel, &framebuffer)?;
+        draw_boot_screen(
+            &mut gop,
+            memory_map_entries,
+            &kernel,
+            &framebuffer,
+            &boot_default,
+        )?;
         // `gop` se cierra (CloseProtocol) al salir de este bloque, antes de
         // ExitBootServices.
         framebuffer
@@ -264,6 +284,99 @@ fn run() -> uefi::Result<()> {
     Ok(())
 }
 
+/// Lee `\boot\menu.cfg` y devuelve la entrada por defecto.
+///
+/// Formato mínimo aceptado:
+/// ```text
+/// default=meridian
+/// # comentarios y líneas vacías se ignoran
+/// ```
+/// Cualquier valor distinto de `other` conserva el arranque seguro de
+/// Meridian, de modo que un fichero corrupto no deja el sistema inutilizable.
+fn read_boot_default(fs: &mut FileSystem) -> uefi::Result<String> {
+    let path = cstr16!("\\boot\\menu.cfg");
+    let exists = match fs.try_exists(path) {
+        Ok(exists) => exists,
+        Err(err) => {
+            log::warn!("no se pudo consultar \\boot\\menu.cfg: {err:?}; se usa Meridian");
+            return Ok(String::from("meridian"));
+        }
+    };
+    if !exists {
+        return Ok(String::from("meridian"));
+    }
+
+    let data = match fs.read(path) {
+        Ok(data) => data,
+        Err(err) => {
+            log::warn!("no se pudo leer \\boot\\menu.cfg: {err:?}; se usa Meridian");
+            return Ok(String::from("meridian"));
+        }
+    };
+    let text = String::from_utf8_lossy(&data);
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(value) = line.strip_prefix("default=") {
+            let value = value.trim();
+            if value.eq_ignore_ascii_case("other") {
+                return Ok(String::from("other"));
+            }
+            return Ok(String::from("meridian"));
+        }
+    }
+    Ok(String::from("meridian"))
+}
+
+/// Carga y ejecuta otro cargador/OS EFI desde `\EFI\other\BOOTX64.EFI`.
+///
+/// Se usa `LoadImage`/`StartImage` de UEFI, el mismo mecanismo que emplea el
+/// firmware para el arranque encadenado. Si el otro OS devuelve el control,
+/// el cargador continúa con Meridian en lugar de dejar la máquina sin arrancar.
+fn boot_other_os(fs: &mut FileSystem) -> uefi::Result<()> {
+    let path = cstr16!("\\EFI\\other\\BOOTX64.EFI");
+    let exists = fs.try_exists(path).map_err(|err| {
+        log::error!("error consultando \\EFI\\other\\BOOTX64.EFI: {err:?}");
+        uefi::Error::from(Status::LOAD_ERROR)
+    })?;
+    if !exists {
+        log::error!("\\\\EFI\\\\other\\\\BOOTX64.EFI no existe en la imagen FAT");
+        return Err(Status::NOT_FOUND.into());
+    }
+
+    let image_data = fs.read(path).map_err(|err| {
+        log::error!("no se pudo leer \\\\EFI\\\\other\\\\BOOTX64.EFI: {err:?}");
+        uefi::Error::from(Status::LOAD_ERROR)
+    })?;
+
+    log::info!(
+        "T7.1: chainload de otro OS ({} bytes)",
+        image_data.len()
+    );
+    debugcon("meridian: T7.1 chainloading other OS\r\n");
+
+    let image_handle = boot::load_image(
+        boot::image_handle(),
+        LoadImageSource::FromBuffer {
+            buffer: &image_data,
+            file_path: None,
+        },
+    )
+    .map_err(|err| {
+        log::error!("LoadImage del otro OS falló: {err:?}");
+        uefi::Error::from(Status::LOAD_ERROR)
+    })?;
+
+    boot::start_image(image_handle).map_err(|err| {
+        log::error!("StartImage del otro OS falló: {err:?}");
+        uefi::Error::from(Status::LOAD_ERROR)
+    })?;
+
+    debugcon("meridian: T7.1 other OS returned, continuing to Meridian\r\n");
+    log::info!("T7.1: el otro OS devolvió el control; continúa Meridian");
+    let _ = boot::unload_image(image_handle);
+    Ok(())
+}
+
 /// Elige el modo GOP de mayor resolución dentro de un rango prudente.
 fn best_gop_mode(gop: &GraphicsOutput) -> Option<Mode> {
     let mut best: Option<Mode> = None;
@@ -325,6 +438,7 @@ fn draw_boot_screen(
     memory_map_entries: usize,
     kernel: &elf::LoadedKernel,
     framebuffer: &FramebufferInfo,
+    boot_default: &str,
 ) -> uefi::Result<()> {
     let (width, height) = gop.current_mode_info().resolution();
     let mut canvas = Canvas::new(width, height, BACKGROUND);
@@ -359,6 +473,10 @@ fn draw_boot_screen(
         (
             format!("UEFI memory map: {memory_map_entries} descriptors captured"),
             TEXT,
+        ),
+        (
+            format!("Boot menu: default={boot_default}"),
+            SUBTITLE,
         ),
         (
             format!("Kernel: \\kernel.elf ({} bytes)", kernel.size),

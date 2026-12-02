@@ -17,6 +17,7 @@ mod arch;
 mod console;
 mod framebuffer;
 mod memory;
+mod platform;
 mod proc;
 
 // Módulos de capacidades, IPC y MM en directorios propios (fuera de `src/`).
@@ -146,6 +147,11 @@ extern "sysv64" fn kernel_main() -> ! {
         "Kernel stack: own stack active (top=0x{:016X})",
         arch::x86_64::gdt::kernel_stack_top()
     );
+
+    // --- T7.2: perfil de plataforma x86-64 --------------------------------
+    if !platform::init(&mut console, info) {
+        t72_fatal(&mut console, "plataforma x86-64 incompatible");
+    }
 
     console.println("");
 
@@ -402,6 +408,12 @@ fn read_rsp() -> u64 {
         core::arch::asm!("mov {}, rsp", out(reg) rsp, options(nomem, nostack, preserves_flags));
     }
     rsp
+}
+
+fn t72_fatal(console: &mut Console, reason: &str) -> ! {
+    console.set_foreground(WARN);
+    let _ = writeln!(console, "T7.2: SELFTEST FAILED - {reason} - halting CPU");
+    halt()
 }
 
 fn a4_fatal(console: &mut Console, reason: &core::fmt::Arguments<'_>) -> ! {
