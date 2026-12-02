@@ -37,7 +37,8 @@ arranque directo en QEMU `virt` con UART PL011 y DTB (T5.1).
 Fase 6 (compiladores y runtimes) en curso: T6.1 añade compilación freestanding
 de C/C++ en el host y ejecución de los ELF dentro de Meridian, con cargador
 propio, ABI v1 y auditoría W^X. T6.2 añade un guest Rust `no_std` compilado con
-`rustc` para `x86_64-unknown-none` y ejecutado por el mismo cargador.
+`rustc` para `x86_64-unknown-none` y ejecutado por el mismo cargador. T6.3 añade
+una JVM mínima que interpreta un class file Java y ejecuta su `main`.
 
 ## Arranque rápido (beta de servidor)
 
@@ -75,6 +76,12 @@ los ejemplos con `gcc`/`g++`, el kernel valida y mapea los ELF con W^X y
 T6.2 añade un guest Rust `no_std` compilado con `rustc` para
 `x86_64-unknown-none`; `tests/run-rust-guests.sh` verifica su ejecución con la
 ABI v1 y sin páginas RWX. Ver [`docs/rust-guests.md`](docs/rust-guests.md).
+
+T6.3 añade una JVM mínima escrita desde la JVMS: parsea un class file, localiza
+`main(String[])` e interpreta el bytecode necesario para imprimir por
+`System.out`. El class file se genera sin `javac` y la QA lo valida con el
+`java` del host y dentro de Meridian. Ver
+[`docs/java-runtime.md`](docs/java-runtime.md).
 
 ## Principios
 
@@ -120,6 +127,8 @@ docs/         Especificaciones internas
   ABI v1, layout de memoria, compilación y QA.
 - [`docs/rust-guests.md`](docs/rust-guests.md) — guest Rust `no_std` T6.2:
   compilación con `rustc`, contrato ABI v1 y QA.
+- [`docs/java-runtime.md`](docs/java-runtime.md) — JVM mínima T6.3: parser de
+  class file, bytecode soportado y QA.
 
 ## Requisitos de desarrollo (Ubuntu 24.04)
 
@@ -147,6 +156,7 @@ tests/run-gpu-driver.sh     # T4.2: fallo de driver aislado y kernel vivo
 tests/run-interactive.sh    # T4.3: terminal serie + reflejo GUI
 tests/run-c-guests.sh       # T6.1: guests C/C++ freestanding en QEMU
 tests/run-rust-guests.sh    # T6.2: guest Rust no_std en QEMU
+tests/run-java-guest.sh     # T6.3: JVM mínima y class file Java en QEMU
 tests/run-signature.sh      # rechazo de firma Ed25519 inválida
 tests/run-aarch64.sh        # T5.1: arranque aarch64 en QEMU virt
 ```
