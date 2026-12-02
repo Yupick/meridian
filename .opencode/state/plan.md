@@ -289,7 +289,7 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 
 - **T7.1 — Cargador multi-SO** — completed, media, Backend. Dependencias: T3.3.
   - **completed-at:** 2026-12-02 (commit `56e7da7`; `bootloader/src/main.rs` lee `\boot\menu.cfg`, conserva `default=meridian` con firma Ed25519 y hace `LoadImage`/`StartImage` de `\EFI\other\BOOTX64.EFI` para `default=other`, volviendo a Meridian si el otro payload retorna; `tools/build.sh` compila `meridian-otheros` y embebe payload/menú, con `MERIDIAN_BOOT_DEFAULT=meridian|other`; `otheros/src/main.rs` imprime `OTHER OS BOOT OK` por debugcon; `tests/run-multiboot.sh` verifica ambas rutas y restaura `default=meridian`; `docs/multiboot.md` y README actualizados; QA PASS `run-multiboot.sh` y regresión `run-alpha.sh` 83/83. Limitaciones: selección por configuración, sin menú interactivo; payload alternativo de prueba, no un OS completo)
-- **T7.2 — Soporte de una placa de referencia x86-64** — pending, media, Backend. Dependencias: T7.1.
+- **T7.2 — Soporte de una placa de referencia x86-64** — in_progress, media, Backend. Dependencias: T7.1.
 
 ## Fase 8 — Producto (pending)
 
