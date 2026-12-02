@@ -42,6 +42,7 @@ fn main() {
         "userland/libmeridian/runtime.c",
         "userland/guests/c_hello.c",
         "userland/guests/cpp_hello.cpp",
+        "userland/guests/rust_hello.rs",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(path).display());
     }

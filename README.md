@@ -36,7 +36,8 @@ arranque directo en QEMU `virt` con UART PL011 y DTB (T5.1).
 
 Fase 6 (compiladores y runtimes) en curso: T6.1 añade compilación freestanding
 de C/C++ en el host y ejecución de los ELF dentro de Meridian, con cargador
-propio, ABI v1 y auditoría W^X.
+propio, ABI v1 y auditoría W^X. T6.2 añade un guest Rust `no_std` compilado con
+`rustc` para `x86_64-unknown-none` y ejecutado por el mismo cargador.
 
 ## Arranque rápido (beta de servidor)
 
@@ -70,6 +71,10 @@ T6.1 añade el cargador de guests C/C++ freestanding: `tools/build.sh` compila
 los ejemplos con `gcc`/`g++`, el kernel valida y mapea los ELF con W^X y
 `tests/run-c-guests.sh` verifica su ejecución en QEMU/OVMF. Ver
 [`docs/c-guests.md`](docs/c-guests.md).
+
+T6.2 añade un guest Rust `no_std` compilado con `rustc` para
+`x86_64-unknown-none`; `tests/run-rust-guests.sh` verifica su ejecución con la
+ABI v1 y sin páginas RWX. Ver [`docs/rust-guests.md`](docs/rust-guests.md).
 
 ## Principios
 
@@ -113,6 +118,8 @@ docs/         Especificaciones internas
   uso, credenciales dev-only y comandos soportados.
 - [`docs/c-guests.md`](docs/c-guests.md) — guests C/C++ freestanding T6.1:
   ABI v1, layout de memoria, compilación y QA.
+- [`docs/rust-guests.md`](docs/rust-guests.md) — guest Rust `no_std` T6.2:
+  compilación con `rustc`, contrato ABI v1 y QA.
 
 ## Requisitos de desarrollo (Ubuntu 24.04)
 
@@ -139,6 +146,7 @@ tests/run-desktop.sh        # T4.1: compositor, 2 ventanas y foco
 tests/run-gpu-driver.sh     # T4.2: fallo de driver aislado y kernel vivo
 tests/run-interactive.sh    # T4.3: terminal serie + reflejo GUI
 tests/run-c-guests.sh       # T6.1: guests C/C++ freestanding en QEMU
+tests/run-rust-guests.sh    # T6.2: guest Rust no_std en QEMU
 tests/run-signature.sh      # rechazo de firma Ed25519 inválida
 tests/run-aarch64.sh        # T5.1: arranque aarch64 en QEMU virt
 ```

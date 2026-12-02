@@ -5,7 +5,8 @@ Uso interno: `python3 tools/build-guests.py <directorio-salida>`.
 El kernel/build.rs llama a este script y embebe los ELF con include_bytes!.
 
 No usa libc, libstdc++ ni el runtime de Java del host. C/C++ se compilan con
-gcc/g++ porque el entorno de desarrollo puede no tener clang; los binarios son
+gcc/g++ porque el entorno de desarrollo puede no tener clang. Rust se compila
+con el `rustc` del host para `x86_64-unknown-none`, sin libstd. Los binarios son
 ELF64 x86-64 ET_EXEC compatibles con el cargador del kernel.
 """
 
@@ -51,6 +52,22 @@ CXXFLAGS = CFLAGS + [
     "-fno-use-cxa-atexit",
 ]
 
+RUSTFLAGS = [
+    "--edition",
+    "2021",
+    "-O",
+    "--target",
+    "x86_64-unknown-none",
+    "-C",
+    "panic=abort",
+    "-C",
+    "relocation-model=static",
+    "-C",
+    "link-arg=--no-pie",
+    "-C",
+    "link-arg=--gc-sections",
+]
+
 LDFLAGS = [
     "-nostdlib",
     "-nostartfiles",
@@ -91,6 +108,23 @@ def compile_c(out: Path, source: Path, output: Path) -> None:
     )
 
 
+def compile_rust(out: Path, source: Path, output: Path) -> None:
+    rustc = require("rustc")
+    run(
+        [
+            rustc,
+            *RUSTFLAGS,
+            "-C",
+            f"link-arg=-T{LINKER}",
+            "-C",
+            "link-arg=--build-id=none",
+            "-o",
+            str(output),
+            str(source),
+        ]
+    )
+
+
 def compile_cpp(out: Path, source: Path, output: Path) -> None:
     cxx = require("g++")
     cc = require("gcc")
@@ -116,8 +150,9 @@ def main() -> int:
 
     compile_c(out, GUESTS / "c_hello.c", out / "c_hello.elf")
     compile_cpp(out, GUESTS / "cpp_hello.cpp", out / "cpp_hello.elf")
+    compile_rust(out, GUESTS / "rust_hello.rs", out / "rust_hello.elf")
 
-    print("[guests] C/C++ guests OK", flush=True)
+    print("[guests] C/C++/Rust guests OK", flush=True)
     return 0
 
 
