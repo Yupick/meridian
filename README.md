@@ -100,6 +100,19 @@ SSE2, APIC, TSC, PAE, CMOV), mapa de memoria y GOP. La validación se ejecuta en
 QEMU q35/OVMF; no hay placa física en el entorno. Ver
 [`docs/reference-board.md`](docs/reference-board.md).
 
+## Fase 8 — Producto
+
+T8.1 prepara el paquete de auditoría criptográfica: alcance, modelo de amenazas,
+evidencia FIPS/RFC/IEEE/NIST, checklist y criterios de cierre. **No se ha
+realizado una auditoría externa**; la beta sigue sin ser apta para datos
+sensibles. Ver [`docs/crypto-audit.md`](docs/crypto-audit.md) y
+`tests/run-crypto-audit.sh`.
+
+T8.2 documenta soporte y licenciamiento: canales, severidades, ciclo de vida,
+AGPL-3.0-or-later, opción comercial, dependencias de terceros y divulgación de
+seguridad. Ver [`docs/support.md`](docs/support.md),
+[`docs/licensing.md`](docs/licensing.md) y `SECURITY.md`.
+
 ## Principios
 
 - **Microkernel:** el núcleo solo gestiona memoria, planificación, IPC y capacidades.
@@ -150,6 +163,12 @@ docs/         Especificaciones internas
   y QA con `tests/run-multiboot.sh`.
 - [`docs/reference-board.md`](docs/reference-board.md) — perfil de placa x86-64
   T7.2, requisitos, matriz de soporte y QA con `tests/run-reference-board.sh`.
+- [`docs/crypto-audit.md`](docs/crypto-audit.md) — alcance y evidencia para la
+  auditoría criptográfica T8.1; no certifica una auditoría externa.
+- [`docs/support.md`](docs/support.md) — canales, severidades, configuraciones
+  soportadas y ciclo de vida.
+- [`docs/licensing.md`](docs/licensing.md) — AGPL-3.0-or-later, servicios,
+  licencia comercial, dependencias y marca.
 
 ## Requisitos de desarrollo (Ubuntu 24.04)
 
@@ -180,6 +199,7 @@ tests/run-rust-guests.sh    # T6.2: guest Rust no_std en QEMU
 tests/run-java-guest.sh     # T6.3: JVM mínima y class file Java en QEMU
 tests/run-multiboot.sh      # T7.1: menú multi-SO y chainload EFI
 tests/run-reference-board.sh # T7.2: perfil x86-64 CPUID/GOP/memoria
+tests/run-crypto-audit.sh   # T8.1: vectores criptográficos y paquete de auditoría
 tests/run-signature.sh      # rechazo de firma Ed25519 inválida
 tests/run-aarch64.sh        # T5.1: arranque aarch64 en QEMU virt
 ```
@@ -187,3 +207,6 @@ tests/run-aarch64.sh        # T5.1: arranque aarch64 en QEMU virt
 ## Licencia
 
 Meridian se distribuye bajo **GNU AGPL v3.0 o posterior**. Ver `LICENSE` y `NOTICE`.
+Política de soporte: [`docs/support.md`](docs/support.md). Licenciamiento de
+servicios y opción comercial: [`docs/licensing.md`](docs/licensing.md).
+Seguridad: [`SECURITY.md`](SECURITY.md).

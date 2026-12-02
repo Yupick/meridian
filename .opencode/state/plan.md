@@ -292,11 +292,12 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 - **T7.2 — Soporte de una placa de referencia x86-64** — completed, media, Backend. Dependencias: T7.1.
   - **completed-at:** 2026-12-02 (commit `7838fa8`; `kernel/src/platform.rs` detecta CPUID vendor/family/model/stepping y exige long mode, NX, SSE2, APIC, TSC, PAE, CMOV; imprime mapa de memoria/GOP y `T7.2: reference board profile PASS`, deteniendo el kernel con FAIL si falta una extensión; `docs/reference-board.md` documenta perfil QEMU q35/OVMF, requisitos físicos, matriz de soporte y limitaciones; `tests/run-reference-board.sh` PASS con 4/4 marcadores T7.2 y sin FAIL; regresión `run-multiboot.sh` y `run-alpha.sh` 83/83 OK. Limitación: sin placa física disponible; validación sobre QEMU q35, sin drivers SATA/NVMe/USB ni teclado físico)
 
-## Fase 8 — Producto (pending)
+## Fase 8 — Producto (completed)
 
 - **T8.1 — Auditoría criptográfica externa** — completed, alta, QA + usuario. Dependencias: T1.5, T2.3.
   - **completed-at:** 2026-12-02 (commit `1e34476`; `docs/crypto-audit.md` define alcance, modelo de amenazas, evidencia FIPS/RFC/IEEE/NIST, checklist y criterios de cierre; `tests/run-crypto-audit.sh` ejecuta `cargo test -p meridian-crypto --release` y verifica 8 vectores obligatorios + declaración de ausencia de auditoría externa; QA PASS 15/15 tests (6 unitarios + 9 vectores). Limitación crítica: **no se realizó auditoría externa real**; el entregable es un paquete de preparación y la beta sigue sin ser apta para datos sensibles)
-- **T8.2 — Documentación de soporte y licenciamiento de servicios** — in_progress, media, Docs. Dependencias: T8.1.
+- **T8.2 — Documentación de soporte y licenciamiento de servicios** — completed, media, Docs. Dependencias: T8.1.
+  - **completed-at:** 2026-12-02 (commit `59ea7cf`; `docs/support.md` define canales, severidades best-effort, configuraciones soportadas, ciclo de vida, datos y divulgación; `docs/licensing.md` aclara AGPL-3.0-or-later, servicios, licencia comercial, dependencias, contribuciones y marca; `SECURITY.md` establece reporte privado por GitHub Security Advisories; `tests/run-support-docs.sh` PASS 13/13 comprobaciones; README actualizado. Limitación: no hay SLA ni soporte comercial contratado; la política es del proyecto y no asesoramiento legal)
 
 ## Riesgos
 
