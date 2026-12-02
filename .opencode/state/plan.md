@@ -285,11 +285,12 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 - **T6.3 — Runtime de Java** — completed, media, Backend. Dependencias: T6.1. JVM escrita desde la especificación pública.
   - **completed-at:** 2026-12-02 (PR #43 mergeado en develop, commit `b404d3e`; `kernel/java/mod.rs` implementa parser de class file JVMS con constant pool, métodos y atributo `Code`, más intérprete de `nop`/`ldc`/`ldc_w`/`getstatic`/`invokevirtual`/`return` sobre arrays fijos y sin `alloc`; `tools/build-java-guest.py` genera un `.class` Java 8 válido sin `javac` y `userland/guests/JavaHello.java` documenta el programa; `tests/run-java-guest.sh` PASS, valida el class file con el `java` del host y ejecuta `MERIDIAN JAVA OK` + `T6.3: Java guest executed` en QEMU; regresiones `run-c-guests.sh`, `run-rust-guests.sh`, `run-alpha.sh` 83/83, `run-signature.sh`, `run-desktop.sh` y `run-gpu-driver.sh` OK; documentado en `docs/java-runtime.md`. Limitaciones: subconjunto de bytecode/JVM, ejecución en kernel y class file generado, no compilado con `javac`)
 
-## Fase 7 — Multi-SO y hardware real (in_progress)
+## Fase 7 — Multi-SO y hardware real (completed)
 
 - **T7.1 — Cargador multi-SO** — completed, media, Backend. Dependencias: T3.3.
   - **completed-at:** 2026-12-02 (commit `56e7da7`; `bootloader/src/main.rs` lee `\boot\menu.cfg`, conserva `default=meridian` con firma Ed25519 y hace `LoadImage`/`StartImage` de `\EFI\other\BOOTX64.EFI` para `default=other`, volviendo a Meridian si el otro payload retorna; `tools/build.sh` compila `meridian-otheros` y embebe payload/menú, con `MERIDIAN_BOOT_DEFAULT=meridian|other`; `otheros/src/main.rs` imprime `OTHER OS BOOT OK` por debugcon; `tests/run-multiboot.sh` verifica ambas rutas y restaura `default=meridian`; `docs/multiboot.md` y README actualizados; QA PASS `run-multiboot.sh` y regresión `run-alpha.sh` 83/83. Limitaciones: selección por configuración, sin menú interactivo; payload alternativo de prueba, no un OS completo)
-- **T7.2 — Soporte de una placa de referencia x86-64** — in_progress, media, Backend. Dependencias: T7.1.
+- **T7.2 — Soporte de una placa de referencia x86-64** — completed, media, Backend. Dependencias: T7.1.
+  - **completed-at:** 2026-12-02 (commit `7838fa8`; `kernel/src/platform.rs` detecta CPUID vendor/family/model/stepping y exige long mode, NX, SSE2, APIC, TSC, PAE, CMOV; imprime mapa de memoria/GOP y `T7.2: reference board profile PASS`, deteniendo el kernel con FAIL si falta una extensión; `docs/reference-board.md` documenta perfil QEMU q35/OVMF, requisitos físicos, matriz de soporte y limitaciones; `tests/run-reference-board.sh` PASS con 4/4 marcadores T7.2 y sin FAIL; regresión `run-multiboot.sh` y `run-alpha.sh` 83/83 OK. Limitación: sin placa física disponible; validación sobre QEMU q35, sin drivers SATA/NVMe/USB ni teclado físico)
 
 ## Fase 8 — Producto (pending)
 
