@@ -63,6 +63,9 @@ pub mod perm;
 // Cargador de guests freestanding C/C++/Rust/Java (T6.1-T6.3).
 #[path = "../guest/mod.rs"]
 mod guest;
+// JVM mínima para class files Java (T6.3).
+#[path = "../java/mod.rs"]
+mod java;
 
 use console::{Console, Serial, OK, TEXT, WARN};
 use memory::MemorySummary;
@@ -272,6 +275,12 @@ extern "sysv64" fn kernel_main() -> ! {
         t61_fatal(&mut console);
     }
 
+    // --- T6.3: JVM mínima y programa Java --------------------------------
+    console.println("");
+    if !java::selftest::run(&mut console) {
+        t63_fatal(&mut console);
+    }
+
     // --- T4.3: terminal interactiva (solo con la feature `interactive`) -----
     #[cfg(feature = "interactive")]
     {
@@ -466,6 +475,12 @@ fn t41_fatal(console: &mut Console) -> ! {
 fn t61_fatal(console: &mut Console) -> ! {
     console.set_foreground(WARN);
     let _ = writeln!(console, "T6.1: SELFTEST FAILED - halting CPU");
+    halt()
+}
+
+fn t63_fatal(console: &mut Console) -> ! {
+    console.set_foreground(WARN);
+    let _ = writeln!(console, "T6.3: SELFTEST FAILED - halting CPU");
     halt()
 }
 

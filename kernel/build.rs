@@ -35,8 +35,22 @@ fn main() {
         panic!("tools/build-guests.py falló con estado {status}");
     }
 
+    let java_dir = out_dir.join("java");
+    let java_script = root.join("tools/build-java-guest.py");
+    let status = Command::new("python3")
+        .arg(&java_script)
+        .arg(java_dir.join("JavaHello.class"))
+        .current_dir(&root)
+        .status()
+        .expect("no se pudo ejecutar tools/build-java-guest.py");
+    if !status.success() {
+        panic!("tools/build-java-guest.py falló con estado {status}");
+    }
+
     for path in [
         "tools/build-guests.py",
+        "tools/build-java-guest.py",
+        "userland/guests/JavaHello.java",
         "userland/guest.ld",
         "userland/libmeridian/include/meridian.h",
         "userland/libmeridian/runtime.c",
