@@ -279,7 +279,7 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 
 - **T6.1 — Port de Clang/LLVM (C/C++)** — completed, alta, Backend. Dependencias: T5.1.
   - **completed-at:** 2026-12-02 (PR #41 mergeado en develop, commit `f8b1e8b`; cargador ELF64 de guests con ABI v1 `putc`/`puts`, espacio de direcciones propio, copia por ventana identidad y W^X auditado; guests C y C++ freestanding embebidos y ejecutados en QEMU/OVMF; `tests/run-c-guests.sh` PASS y regresiones `run-alpha.sh`, `run-signature.sh`, `run-desktop.sh`, `run-gpu-driver.sh` OK; documentado en `docs/c-guests.md`. Implementación con `gcc`/`g++` freestanding en el host porque el entorno no tiene `clang` ni `sudo`; el port nativo de Clang/LLVM queda como limitación documentada, ver R3)
-- **T6.2 — Port de rustc y libstd** — pending, alta, Backend. Dependencias: T5.1.
+- **T6.2 — Port de rustc y libstd** — in_progress, alta, Backend. Dependencias: T5.1.
 - **T6.3 — Runtime de Java** — pending, media, Backend. Dependencias: T6.1. JVM escrita desde la especificación pública.
 
 ## Fase 7 — Multi-SO y hardware real (pending)
