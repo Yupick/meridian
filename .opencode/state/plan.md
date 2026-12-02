@@ -294,7 +294,7 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 
 ## Fase 8 — Producto (pending)
 
-- **T8.1 — Auditoría criptográfica externa** — pending, alta, QA + usuario. Dependencias: T1.5, T2.3.
+- **T8.1 — Auditoría criptográfica externa** — in_progress, alta, QA + usuario. Dependencias: T1.5, T2.3.
 - **T8.2 — Documentación de soporte y licenciamiento de servicios** — pending, media, Docs. Dependencias: T8.1.
 
 ## Riesgos
