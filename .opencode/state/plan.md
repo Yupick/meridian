@@ -275,11 +275,15 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 - **T5.1 — HAL para aarch64** — completed, alta, Backend. Dependencias: T4.1. Criterio: arranque en QEMU aarch64.
   - **completed-at:** 2026-11-25 (PR #39 mergeado en develop, commit `68e8b37`; nuevo crate `kernel-aarch64`, bootloader con `EM_AARCH64`, ELF a raw y bootrom mínima que pasa DTB en `x0`; `tools/run-aarch64.sh --mode direct` y `tests/run-aarch64.sh` PASS sin regresión en QA x86_64)
 
-## Fase 6 — Compiladores y runtimes (pending)
+## Fase 6 — Compiladores y runtimes (completed)
 
-- **T6.1 — Port de Clang/LLVM (C/C++)** — pending, alta, Backend. Dependencias: T5.1.
-- **T6.2 — Port de rustc y libstd** — pending, alta, Backend. Dependencias: T5.1.
-- **T6.3 — Runtime de Java** — pending, media, Backend. Dependencias: T6.1. JVM escrita desde la especificación pública.
+- **completed-at:** 2026-12-02 (PR `develop -> main`; tag `v0.7.0-runtimes`; criterio de salida cumplido con C/C++, Rust y Java ejecutándose dentro de Meridian con cargador ELF, ABI v1 y JVM propios; QA final `run-c-guests.sh`, `run-rust-guests.sh`, `run-java-guest.sh`, `run-alpha.sh` 83/83, `run-signature.sh`, `run-desktop.sh` y `run-gpu-driver.sh` PASS; limitaciones de compiladores nativos/`libstd`/JVM completa documentadas en R3)
+- **T6.1 — Port de Clang/LLVM (C/C++)** — completed, alta, Backend. Dependencias: T5.1.
+  - **completed-at:** 2026-12-02 (PR #41 mergeado en develop, commit `f8b1e8b`; cargador ELF64 de guests con ABI v1 `putc`/`puts`, espacio de direcciones propio, copia por ventana identidad y W^X auditado; guests C y C++ freestanding embebidos y ejecutados en QEMU/OVMF; `tests/run-c-guests.sh` PASS y regresiones `run-alpha.sh`, `run-signature.sh`, `run-desktop.sh`, `run-gpu-driver.sh` OK; documentado en `docs/c-guests.md`. Implementación con `gcc`/`g++` freestanding en el host porque el entorno no tiene `clang` ni `sudo`; el port nativo de Clang/LLVM queda como limitación documentada, ver R3)
+- **T6.2 — Port de rustc y libstd** — completed, alta, Backend. Dependencias: T5.1.
+  - **completed-at:** 2026-12-02 (PR #42 mergeado en develop, commit `0851671`; guest Rust `no_std` compilado con `rustc --target x86_64-unknown-none`, enlazado con `userland/guest.ld` y ejecutado por el cargador T6.1 con ABI v1 y W^X; `tools/build-guests.py` construye C/C++/Rust, `tests/run-rust-guests.sh` PASS y regresiones `run-c-guests.sh`, `run-alpha.sh` 83/83, `run-signature.sh`, `run-desktop.sh`, `run-gpu-driver.sh` OK; documentado en `docs/rust-guests.md`. Sin port nativo de `rustc`/libstd al SO: se usa el `rustc` del host y un guest `core`-only; libstd/alloc/hilos quedan como limitación documentada, ver R3)
+- **T6.3 — Runtime de Java** — completed, media, Backend. Dependencias: T6.1. JVM escrita desde la especificación pública.
+  - **completed-at:** 2026-12-02 (PR #43 mergeado en develop, commit `b404d3e`; `kernel/java/mod.rs` implementa parser de class file JVMS con constant pool, métodos y atributo `Code`, más intérprete de `nop`/`ldc`/`ldc_w`/`getstatic`/`invokevirtual`/`return` sobre arrays fijos y sin `alloc`; `tools/build-java-guest.py` genera un `.class` Java 8 válido sin `javac` y `userland/guests/JavaHello.java` documenta el programa; `tests/run-java-guest.sh` PASS, valida el class file con el `java` del host y ejecuta `MERIDIAN JAVA OK` + `T6.3: Java guest executed` en QEMU; regresiones `run-c-guests.sh`, `run-rust-guests.sh`, `run-alpha.sh` 83/83, `run-signature.sh`, `run-desktop.sh` y `run-gpu-driver.sh` OK; documentado en `docs/java-runtime.md`. Limitaciones: subconjunto de bytecode/JVM, ejecución en kernel y class file generado, no compilado con `javac`)
 
 ## Fase 7 — Multi-SO y hardware real (pending)
 

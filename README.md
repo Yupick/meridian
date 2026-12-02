@@ -31,6 +31,15 @@ dos ventanas y foco (T4.1), driver GPU userspace con fallo aislado (T4.2) y
 terminal interactiva con reflejo GUI (T4.3), verificados en QEMU/OVMF sin romper
 el QA 83/83 de la beta.
 
+Fase 5 (ARM64) completada — tag `v0.6.0-arm64`: HAL mínima para aarch64 y
+arranque directo en QEMU `virt` con UART PL011 y DTB (T5.1).
+
+Fase 6 (compiladores y runtimes) en curso: T6.1 añade compilación freestanding
+de C/C++ en el host y ejecución de los ELF dentro de Meridian, con cargador
+propio, ABI v1 y auditoría W^X. T6.2 añade un guest Rust `no_std` compilado con
+`rustc` para `x86_64-unknown-none` y ejecutado por el mismo cargador. T6.3 añade
+una JVM mínima que interpreta un class file Java y ejecuta su `main`.
+
 ## Arranque rápido (beta de servidor)
 
 ```bash
@@ -56,6 +65,23 @@ kernel y el framebuffer vivos. Ver `tests/run-gpu-driver.sh` y
 T4.3 añade la terminal interactiva: ejecuta `tools/run-interactive.sh` para
 probar login dev-only, comandos de shell y la terminal GUI en QEMU/OVMF (ver
 [`docs/interactive.md`](docs/interactive.md)).
+
+## Fase 6 — Compiladores y runtimes
+
+T6.1 añade el cargador de guests C/C++ freestanding: `tools/build.sh` compila
+los ejemplos con `gcc`/`g++`, el kernel valida y mapea los ELF con W^X y
+`tests/run-c-guests.sh` verifica su ejecución en QEMU/OVMF. Ver
+[`docs/c-guests.md`](docs/c-guests.md).
+
+T6.2 añade un guest Rust `no_std` compilado con `rustc` para
+`x86_64-unknown-none`; `tests/run-rust-guests.sh` verifica su ejecución con la
+ABI v1 y sin páginas RWX. Ver [`docs/rust-guests.md`](docs/rust-guests.md).
+
+T6.3 añade una JVM mínima escrita desde la JVMS: parsea un class file, localiza
+`main(String[])` e interpreta el bytecode necesario para imprimir por
+`System.out`. El class file se genera sin `javac` y la QA lo valida con el
+`java` del host y dentro de Meridian. Ver
+[`docs/java-runtime.md`](docs/java-runtime.md).
 
 ## Principios
 
@@ -97,6 +123,12 @@ docs/         Especificaciones internas
   capacidades, comandos y aislamiento de fallos.
 - [`docs/interactive.md`](docs/interactive.md) — terminal interactiva T4.3:
   uso, credenciales dev-only y comandos soportados.
+- [`docs/c-guests.md`](docs/c-guests.md) — guests C/C++ freestanding T6.1:
+  ABI v1, layout de memoria, compilación y QA.
+- [`docs/rust-guests.md`](docs/rust-guests.md) — guest Rust `no_std` T6.2:
+  compilación con `rustc`, contrato ABI v1 y QA.
+- [`docs/java-runtime.md`](docs/java-runtime.md) — JVM mínima T6.3: parser de
+  class file, bytecode soportado y QA.
 
 ## Requisitos de desarrollo (Ubuntu 24.04)
 
@@ -115,14 +147,18 @@ de red/TLS), además de Rust con los targets `x86_64-unknown-uefi` y
 `x86_64-unknown-none`. Verifica el entorno con `tools/check-env.sh`.
 
 
-## QA de Fase 4
+## QA actual
 
 ```bash
 tests/run-alpha.sh          # 83/83 marcadores de la beta + 6/6 NETPEER + 7/7 TLSCAP
 tests/run-desktop.sh        # T4.1: compositor, 2 ventanas y foco
 tests/run-gpu-driver.sh     # T4.2: fallo de driver aislado y kernel vivo
 tests/run-interactive.sh    # T4.3: terminal serie + reflejo GUI
+tests/run-c-guests.sh       # T6.1: guests C/C++ freestanding en QEMU
+tests/run-rust-guests.sh    # T6.2: guest Rust no_std en QEMU
+tests/run-java-guest.sh     # T6.3: JVM mínima y class file Java en QEMU
 tests/run-signature.sh      # rechazo de firma Ed25519 inválida
+tests/run-aarch64.sh        # T5.1: arranque aarch64 en QEMU virt
 ```
 
 ## Licencia
