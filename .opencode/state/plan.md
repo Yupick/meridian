@@ -86,9 +86,14 @@ separado: `git worktree add ../meridian-<ID> feature/<ID>-<nombre>`.
 | **6** | Compiladores y runtimes | Clang/LLVM (C/C++), rustc, runtime de Java | Compilar y ejecutar un programa en cada lenguaje |
 | **7** | Multi-SO y hardware real | Cargador multi-SO y una placa de referencia x86-64 | Meridian arranca junto a otro SO en hardware real |
 | **8** | Producto | Auditoría criptográfica externa, soporte y licenciamiento | Informe de auditoría sin hallazgos críticos abiertos |
+| **9** | Estabilidad y hardware físico | Drivers de almacenamiento e entrada física, Secure Boot, claves de producción, pruebas de estabilidad prolongada | Arranque y uso en placa x86-64 real con NVMe/SATA y teclado físico; sin secretos dev |
+| **10** | Alpha estable y usable | Instalador en hardware real, documentación de usuario, QA de estabilidad y release | Imagen instalable en hardware real, v1.0.0-alpha publicada y probada |
 
 Alcance de la beta: fases A, 1, 2 y 3. La beta de servidor NO se marca como apta para datos
 sensibles hasta completar la auditoría de la fase 8.
+
+La versión alpha estable requiere completar la fase 9 (hardware físico y claves de producción)
+y la fase 10 (instalador, documentación y QA final).
 
 ---
 
@@ -299,6 +304,21 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 - **T8.2 — Documentación de soporte y licenciamiento de servicios** — completed, media, Docs. Dependencias: T8.1.
   - **completed-at:** 2026-12-02 (commit `59ea7cf`; `docs/support.md` define canales, severidades best-effort, configuraciones soportadas, ciclo de vida, datos y divulgación; `docs/licensing.md` aclara AGPL-3.0-or-later, servicios, licencia comercial, dependencias, contribuciones y marca; `SECURITY.md` establece reporte privado por GitHub Security Advisories; `tests/run-support-docs.sh` PASS 13/13 comprobaciones; README actualizado. Limitación: no hay SLA ni soporte comercial contratado; la política es del proyecto y no asesoramiento legal)
 
+## Fase 9 — Estabilidad y hardware físico (pending)
+
+- **T9.1 — Controlador de almacenamiento físico (AHCI/NVMe)** — pending, alta, Backend. Dependencias: T1.2, T3.3. Criterio: `tests/run-storage-physical.sh` detecta y lee/escribe un disco físico en QEMU; el volumen cifrado T1.5 puede formatearse y montarse en disco físico sin pérdida tras apagado simulado.
+- **T9.2 — Entrada física: teclado y ratón** — pending, alta, Backend + Frontend. Dependencias: T4.1. Criterio: `tests/run-input-physical.sh` envía pulsaciones de teclado al dispositivo de entrada y las refleja en la terminal GUI y COM1; el ratón mueve el cursor en el compositor T4.1.
+- **T9.3 — Secure Boot y cadena de confianza UEFI** — pending, alta, Backend + QA. Dependencias: T1.1, T7.1. Criterio: `tests/run-secureboot.sh` verifica que el cargador rechaza un kernel con firma inválida con Secure Boot activado en OVMF/QEMU; documenta el enrollado de la clave pública de Meridian.
+- **T9.4 — Claves de producción y eliminación de secretos dev** — pending, alta, Backend + QA. Dependencias: T1.4, T1.5, T2.3. Criterio: no hay claves privadas, passphrases ni PSK en el repositorio; `tools/check-env.sh` falla sin `MERIDIAN_KERNEL_SIGNING_KEY` y `MERIDIAN_TLS_PSK` en producción; `tests/run-alpha.sh` pasa 83/83 con claves generadas dinámicamente.
+- **T9.5 — Pruebas de estabilidad prolongada (burn-in)** — pending, media, QA. Dependencias: T4.3, T6.1, T6.2, T6.3. Criterio: `tests/run-load.sh --runs 10 --no-screenshot` pasa 10/10 iteraciones con 83/83 marcadores cada una; sin crecimiento no acotado de memoria ni páginas RWX.
+
+## Fase 10 — Alpha estable y usable (pending)
+
+- **T10.1 — Instalador en hardware real** — pending, alta, Backend. Dependencias: T3.3, T9.1. Criterio: `tests/run-install-physical.sh` instala Meridian en un disco de prueba y arranca desde él en QEMU/OVMF con 83/83 marcadores; el instalador no escribe en `/dev` del host sin confirmación explícita.
+- **T10.2 — Documentación de usuario final y operaciones** — pending, media, Docs. Dependencias: T10.1. Criterio: `docs/usuario.md` cubre instalación, arranque, login, terminal, acceso remoto, cifrado de volumen, copias de seguridad y troubleshooting; todos los comandos existen y pasan `git diff --check`.
+- **T10.3 — QA final de estabilidad y cierre de alpha** — pending, alta, QA. Dependencias: T9.1–T9.5, T10.1, T10.2. Criterio: `tests/run-alpha.sh` 83/83 con 6/6 NETPEER y 7/7 TLSCAP; `tests/run-desktop.sh`, `tests/run-gpu-driver.sh`, `tests/run-interactive.sh`, `tests/run-multiboot.sh`, `tests/run-reference-board.sh`, `tests/run-crypto-audit.sh` y `tests/run-support-docs.sh` PASS; `cargo test -p meridian-crypto` OK y `tests/run-signature.sh` OK.
+- **T10.4 — Release v1.0.0-alpha estable** — pending, alta, usuario + Backend. Dependencias: T10.3. Criterio: tag `v1.0.0-alpha` creado y subido a `origin`; PR `develop -> main` fusionado y `main` en el tag; `README.md` actualizado con estado de la versión alpha y enlaces a `docs/usuario.md`.
+
 ## Riesgos
 
 | ID | Riesgo | Impacto | Mitigación |
@@ -310,3 +330,6 @@ Dependencias: ninguna para A1. Después, en orden de la lista.
 | R5 | Cambios de versiones de paquetes | Bajo | Fijar versión de Rust con `rust-toolchain.toml` |
 | R6 | AGPL limita la adopción por algunas empresas | Medio | Documentar opciones de licencia comercial antes de recibir contribuciones externas |
 | R7 | Alpha y beta usan criptografía sin auditar | Alto | Marcar la beta como no apta para datos sensibles hasta la fase 8 |
+| R8 | No hay placa física para validar T9.1/T9.2/T10.1 | Alto | Usar QEMU con dispositivos bloque reales passthrough y documentar limitación hasta disponer de hardware |
+| R9 | Claves de producción se filtran al repositorio | Alto | `tools/check-env.sh` bloquea build si no hay claves definidas; revisión de `git diff --check` antes de cada commit |
+| R10 | Secure Boot no enrolable en todos los firmwares | Medio | Documentar enrollado manual y ofrecer modo desactivado para desarrollo |
